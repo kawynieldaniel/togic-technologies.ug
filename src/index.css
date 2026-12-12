@@ -1,0 +1,303 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-togic-obsidian: #080514;
+  --color-togic-navy: #110B29;
+  --color-togic-violet: #7C2AE8;
+  --color-togic-cyan: #00A8E8;
+  --color-togic-canvas: #F6F8FC;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  a[href] {
+    transition-property: transform, opacity, background-color, border-color, color, box-shadow, filter;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active,
+  [role="switch"]:not([aria-disabled="true"]):active,
+  a[href]:active {
+    transform: scale(0.96);
+  }
+
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  [role="switch"]:focus-visible,
+  a[href]:focus-visible {
+    outline: 2px solid #00A8E8;
+    outline-offset: 2px;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Global Click Pulse & Micro-Spark Keyframes */
+@keyframes togicClickRing {
+  0% {
+    transform: scale(0.2);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes togicClickCore {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+@keyframes togicClickSpark {
+  0% {
+    transform: rotate(var(--spark-angle, 0deg)) translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--spark-angle, 0deg)) translateY(-22px) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.togic-click-ring {
+  animation: togicClickRing 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.togic-click-core {
+  animation: togicClickCore 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.togic-click-spark {
+  animation: togicClickSpark 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Primary CTA Specular Sheen Sweep */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.24) 48%,
+    rgba(0, 168, 232, 0.22) 55%,
+    transparent 78%
+  );
+  transform: translateX(-125%);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.btn-sheen:hover:not(:disabled)::after,
+.btn-sheen:focus-visible:not(:disabled)::after {
+  transform: translateX(125%);
+}
+
+/* Pointer-Tracked Service Tile Surface Glow */
+.togic-tile {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.togic-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    120px circle at var(--px, 50%) var(--py, 50%),
+    rgba(124, 42, 232, 0.16),
+    rgba(0, 168, 232, 0.08) 45%,
+    transparent 75%
+  );
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+  pointer-events: none;
+  z-index: 0;
+}
+
+html.dark .togic-tile::before {
+  background: radial-gradient(
+    130px circle at var(--px, 50%) var(--py, 50%),
+    rgba(0, 168, 232, 0.22),
+    rgba(124, 42, 232, 0.16) 45%,
+    transparent 75%
+  );
+}
+
+.togic-tile:hover::before,
+.togic-tile:active::before {
+  opacity: 1;
+}
+
+/* Universal Cursor-Tracked Interactive Card (.togic-card) */
+.togic-card {
+  position: relative;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.togic-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(124, 42, 232, 0.11),
+    rgba(0, 168, 232, 0.06) 45%,
+    transparent 75%
+  );
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+  pointer-events: none;
+  z-index: 20;
+}
+
+html.dark .togic-card::before {
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(0, 168, 232, 0.14),
+    rgba(124, 42, 232, 0.12) 45%,
+    transparent 75%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .togic-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(124, 42, 232, 0.45);
+    box-shadow: 0 10px 24px -8px rgba(124, 42, 232, 0.18);
+  }
+
+  html.dark .togic-card:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+    box-shadow: 0 12px 26px -8px rgba(0, 168, 232, 0.18);
+  }
+
+  .togic-card:hover::before {
+    opacity: 1;
+  }
+
+  button:not(:disabled):not([class*="absolute"]):hover,
+  a[href]:not([class*="absolute"]):hover {
+    transform: translateY(-1.5px);
+  }
+
+  button:not(:disabled).btn-sheen:hover,
+  a[href].btn-sheen:hover {
+    box-shadow: 0 8px 20px -4px rgba(124, 42, 232, 0.42);
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not(:disabled):hover,
+  select:not(:disabled):hover,
+  textarea:not(:disabled):hover {
+    border-color: rgba(124, 42, 232, 0.55);
+    box-shadow: 0 0 0 3px rgba(124, 42, 232, 0.08);
+  }
+
+  html.dark input:not([type="checkbox"]):not([type="radio"]):not(:disabled):hover,
+  html.dark select:not(:disabled):hover,
+  html.dark textarea:not(:disabled):hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow: 0 0 0 3px rgba(0, 168, 232, 0.1);
+  }
+
+  tbody tr {
+    transition: background-color 150ms ease, transform 150ms ease;
+  }
+
+  tbody tr:hover {
+    background-image: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(124, 42, 232, 0.08),
+      transparent 75%
+    );
+  }
+
+  html.dark tbody tr:hover {
+    background-image: radial-gradient(
+      280px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(0, 168, 232, 0.1),
+      transparent 75%
+    );
+  }
+}
+
+/* Icon Wiggle on Bell / Support Actions */
+@keyframes togicBellSwing {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(15deg); }
+  45% { transform: rotate(-13deg); }
+  70% { transform: rotate(8deg); }
+  85% { transform: rotate(-5deg); }
+}
+
+.group:hover .togic-bell-swing,
+.group:active .togic-bell-swing {
+  animation: togicBellSwing 450ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: top center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

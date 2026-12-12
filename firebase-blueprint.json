@@ -1,0 +1,387 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Customer profile and saved delivery details.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "email": { "type": "string", "maxLength": 180 },
+        "defaultLocation": { "type": "string", "maxLength": 240 },
+        "savedLocations": { "type": "array" },
+        "role": { "type": "string", "enum": ["customer"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "phone", "role", "createdAt", "updatedAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized administrator account.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "admin"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "fullName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "AdminInvite": {
+      "title": "AdminInvite",
+      "description": "Pre-authorized admin invitation keyed by lowercase email.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "invitedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "fullName", "role", "invitedBy", "createdAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Company technician or staff member.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["technician", "sales", "operations"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "fullName", "phone", "department", "role", "active", "createdAt", "updatedAt"]
+    },
+    "EmployeeInvite": {
+      "title": "EmployeeInvite",
+      "description": "Admin-created employee invitation keyed by lowercase email.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["technician", "sales", "operations"] },
+        "active": { "type": "boolean" },
+        "invitedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "fullName", "phone", "department", "role", "active", "invitedBy", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Service and product category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 400 },
+        "iconKey": { "type": "string", "maxLength": 40 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "active", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Professional installation, repair, or technical service offering.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "categoryName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "pricingMode": { "type": "string", "enum": ["quotation_only", "starting_from", "fixed"] },
+        "basePrice": { "type": "number" },
+        "available": { "type": "boolean" },
+        "popular": { "type": "boolean" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "specifications": { "type": "array" },
+        "estimatedDuration": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "categoryId", "categoryName", "name", "description", "pricingMode", "available", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Physical product available for direct ordering.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "categoryName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sku": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "sellingPrice": { "type": "number" },
+        "purchaseCost": { "type": "number" },
+        "stockQty": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "available": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "specifications": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "categoryId", "categoryName", "name", "sku", "description", "sellingPrice", "stockQty", "lowStockThreshold", "available", "createdAt", "updatedAt"]
+    },
+    "InventoryRecord": {
+      "title": "InventoryRecord",
+      "description": "Stock movement and purchase cost audit entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "changeQty": { "type": "number" },
+        "previousQty": { "type": "number" },
+        "newQty": { "type": "number" },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "recordedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "productName", "changeQty", "previousQty", "newQty", "reason", "recordedBy", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Product order or service request with full lifecycle tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderRef": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "orderType": { "type": "string", "enum": ["product", "service"] },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "customerEmail": { "type": "string", "maxLength": 180 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "items": { "type": "array" },
+        "serviceId": { "type": "string", "maxLength": 128 },
+        "serviceName": { "type": "string", "maxLength": 120 },
+        "workDescription": { "type": "string", "maxLength": 1500 },
+        "preferredDate": { "type": "string", "maxLength": 40 },
+        "additionalRequirements": { "type": "string", "maxLength": 800 },
+        "attachmentUrls": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "balanceAmount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["UGX"] },
+        "status": { "type": "string", "enum": ["Submitted", "Under Review", "Quotation Sent", "Awaiting Customer Approval", "Confirmed", "Scheduled", "In Progress", "Ready for Delivery", "Completed", "Cancelled"] },
+        "paymentStatus": { "type": "string", "enum": ["Unpaid", "Awaiting Verification", "Partially Paid", "Paid", "Refunded"] },
+        "assignedEmployeeId": { "type": "string", "maxLength": 128 },
+        "assignedEmployeeName": { "type": "string", "maxLength": 120 },
+        "scheduledDate": { "type": "string", "maxLength": 40 },
+        "adminNote": { "type": "string", "maxLength": 600 },
+        "workNotes": { "type": "array" },
+        "cancelReason": { "type": "string", "maxLength": 400 },
+        "trackingKey": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderRef", "orderType", "customerId", "customerName", "customerPhone", "location", "totalAmount", "paidAmount", "balanceAmount", "currency", "status", "paymentStatus", "trackingKey", "createdAt", "updatedAt"]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Non-PII guest tracking projection keyed by orderRef + last 4 digits of phone.",
+      "type": "object",
+      "properties": {
+        "trackingKey": { "type": "string", "minLength": 10, "maxLength": 64 },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderRef": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderType": { "type": "string", "enum": ["product", "service"] },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["Submitted", "Under Review", "Quotation Sent", "Awaiting Customer Approval", "Confirmed", "Scheduled", "In Progress", "Ready for Delivery", "Completed", "Cancelled"] },
+        "paymentStatus": { "type": "string", "enum": ["Unpaid", "Awaiting Verification", "Partially Paid", "Paid", "Refunded"] },
+        "totalAmount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["UGX"] },
+        "scheduledDate": { "type": "string", "maxLength": 40 },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackingKey", "orderId", "orderRef", "customerId", "orderType", "summary", "status", "paymentStatus", "totalAmount", "currency", "createdAt", "updatedAt"]
+    },
+    "Quotation": {
+      "title": "Quotation",
+      "description": "Formal cost estimate prepared by administrator for a service request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderRef": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "serviceName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "labourCost": { "type": "number" },
+        "materialsCost": { "type": "number" },
+        "transportCost": { "type": "number" },
+        "otherCost": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["UGX"] },
+        "validityDays": { "type": "number" },
+        "terms": { "type": "string", "maxLength": 1500 },
+        "lineItems": { "type": "array" },
+        "status": { "type": "string", "enum": ["Sent", "Accepted", "Declined", "Expired"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderRef", "customerId", "serviceName", "labourCost", "materialsCost", "transportCost", "otherCost", "totalAmount", "currency", "validityDays", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Customer payment submission or administrator-verified payment record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderRef": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["UGX"] },
+        "method": { "type": "string", "enum": ["Cash", "MTN Mobile Money", "Airtel Money", "Bank Transfer"] },
+        "transactionReference": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Awaiting Verification", "Verified", "Rejected", "Refunded"] },
+        "verifiedBy": { "type": "string", "maxLength": 128 },
+        "verifiedByName": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 400 },
+        "paymentDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderRef", "customerId", "amount", "currency", "method", "status", "paymentDate", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Real-time notification for customer, employee, or administrator.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "recipientRole": { "type": "string", "enum": ["customer", "admin", "employee"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "relatedOrderId": { "type": "string", "maxLength": 128 },
+        "relatedOrderRef": { "type": "string", "maxLength": 32 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "recipientId", "recipientRole", "title", "message", "read", "createdAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Scheduled installation or site visit assignment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderRef": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "serviceName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "employeeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "scheduledDate": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Scheduled", "In Progress", "Completed", "Cancelled"] },
+        "notes": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderRef", "customerId", "customerName", "customerPhone", "location", "serviceName", "employeeId", "employeeName", "scheduledDate", "status", "createdAt", "updatedAt"]
+    },
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "description": "Configurable TOGIC TECHNOLOGIES company settings.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "motto": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "currency": { "type": "string", "enum": ["UGX"] },
+        "phones": { "type": "array" },
+        "whatsappNumbers": { "type": "array" },
+        "businessHours": { "type": "string", "maxLength": 200 },
+        "location": { "type": "string", "maxLength": 240 },
+        "supportEmail": { "type": "string", "maxLength": 180 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "mtnMerchantInfo": { "type": "string", "maxLength": 300 },
+        "airtelMerchantInfo": { "type": "string", "maxLength": 300 },
+        "bankTransferInfo": { "type": "string", "maxLength": 400 },
+        "servicesEnabled": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyName", "motto", "currency", "phones", "whatsappNumbers", "businessHours", "logoUrl", "servicesEnabled", "notificationsEnabled", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative action log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "targetCollection": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorName", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Customer support or general contact enquiry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["Open", "Resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "subject", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/User" }, "description": "Customer profiles and saved delivery locations." },
+    "/admins/{userId}": { "schema": { "$ref": "#/entities/Admin" }, "description": "Authorized admin role documents." },
+    "/adminInvites/{email}": { "schema": { "$ref": "#/entities/AdminInvite" }, "description": "Pre-authorized admin invitations." },
+    "/employees/{userId}": { "schema": { "$ref": "#/entities/Employee" }, "description": "Authorized employee role documents." },
+    "/employeeInvites/{email}": { "schema": { "$ref": "#/entities/EmployeeInvite" }, "description": "Admin-created employee invitations." },
+    "/categories/{categoryId}": { "schema": { "$ref": "#/entities/Category" }, "description": "Service and product categories." },
+    "/services/{serviceId}": { "schema": { "$ref": "#/entities/Service" }, "description": "Company services." },
+    "/products/{productId}": { "schema": { "$ref": "#/entities/Product" }, "description": "Catalog products and stock counts." },
+    "/inventory/{inventoryId}": { "schema": { "$ref": "#/entities/InventoryRecord" }, "description": "Stock history and inventory adjustments." },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Customer product orders and service requests." },
+    "/orderTrackings/{trackingKey}": { "schema": { "$ref": "#/entities/OrderTracking" }, "description": "Non-PII order status lookup for verified guest tracking." },
+    "/quotations/{quotationId}": { "schema": { "$ref": "#/entities/Quotation" }, "description": "Service quotations linked to orders." },
+    "/payments/{paymentId}": { "schema": { "$ref": "#/entities/Payment" }, "description": "Payment references and verified payment records." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "User and admin notifications." },
+    "/appointments/{appointmentId}": { "schema": { "$ref": "#/entities/Appointment" }, "description": "Scheduled installations and assigned technician jobs." },
+    "/businessSettings/{settingId}": { "schema": { "$ref": "#/entities/BusinessSettings" }, "description": "Company configuration document." },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable audit logs of administrative actions." },
+    "/enquiries/{enquiryId}": { "schema": { "$ref": "#/entities/Enquiry" }, "description": "Customer contact enquiries." }
+  }
+}
