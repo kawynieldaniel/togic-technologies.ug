@@ -150,7 +150,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </div>
                 <h1 className="font-display flex flex-col items-start text-[17px] sm:text-2xl lg:text-[26px] font-bold tracking-[-0.02em] leading-[1.15] mt-1 text-balance">
                   <span className="font-semibold text-cyan-100/90">Welcome to </span>
-                  <span className="font-[Space_Grotesk] text-[15px] min-[420px]:text-base sm:text-xl lg:text-[22px] font-extrabold bg-gradient-to-r from-white via-cyan-100 to-violet-200 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(0,168,232,0.28)]">
+                  <span className="font-[Space_Grotesk] text-[18px] min-[420px]:text-[19px] sm:text-[23px] lg:text-[27px] font-extrabold bg-gradient-to-r from-white via-cyan-100 to-violet-200 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(0,168,232,0.28)]">
                     {settings.companyName}.
                   </span>
                 </h1>
