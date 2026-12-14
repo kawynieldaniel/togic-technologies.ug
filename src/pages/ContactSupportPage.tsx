@@ -186,7 +186,7 @@ export const ContactSupportPage: React.FC<ContactSupportPageProps> = ({
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="0704430743"
+                placeholder="0776744523"
                 className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-[#7C2AE8]"
               />
             </div>

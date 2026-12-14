@@ -5,14 +5,14 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   companyName: 'TOGIC TECHNOLOGIES',
   motto: "WE DON'T FINISH UNTIL WE FINISH.",
   currency: 'UGX',
-  phones: ['0704430743', '0786868358', '0702150635'],
-  whatsappNumbers: ['+256704430743', '+256786868358', '+256702150635'],
+  phones: ['0776744523', '0708518927', '0702150635'],
+  whatsappNumbers: ['+256776744523', '+256708518927', '+256702150635'],
   businessHours: 'Mon - Sat: 8:00 AM - 6:30 PM (EAT)',
   location: 'Configure company physical address in Business Settings',
   supportEmail: 'support@togictechnologies.ug',
   logoUrl: TOGIC_LOGO_URL,
-  mtnMerchantInfo: 'MTN MoMo Pay: Contact 0786868358 / 0704430743 for verified merchant code before transfer.',
-  airtelMerchantInfo: 'Airtel Money: Contact 0704430743 / 0702150635 for verified merchant details.',
+  mtnMerchantInfo: 'MTN MoMo Pay: Contact 0708518927 / 0776744523 for verified merchant code before transfer.',
+  airtelMerchantInfo: 'Airtel Money: Contact 0776744523 / 0702150635 for verified merchant details.',
   bankTransferInfo: 'Bank Transfer: Request proforma invoice with official TOGIC TECHNOLOGIES bank account details.',
   servicesEnabled: true,
   notificationsEnabled: true,
@@ -339,3 +339,4 @@ export const DEFAULT_PRODUCTS: ProductItem[] = [
     specifications: ['3kVA Pure Sine Wave', 'Built-In MPPT Controller', 'Overload & Surge Guard'],
   },
 ];
+

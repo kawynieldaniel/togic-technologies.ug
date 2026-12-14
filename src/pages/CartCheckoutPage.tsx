@@ -65,7 +65,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
       return;
     }
     if (phone.replace(/\D/g, '').length < 9) {
-      setError('Please enter a valid Uganda phone number (e.g., 0704430743).');
+      setError('Please enter a valid Uganda phone number (e.g., 0776744523).');
       return;
     }
     if (location.trim().length < 2) {
@@ -285,7 +285,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="e.g. 0704430743"
+                  placeholder="e.g. 0776744523"
                   className="w-full h-11 px-3 rounded-xl bg-white dark:bg-slate-950/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#7C2AE8]"
                 />
               </div>

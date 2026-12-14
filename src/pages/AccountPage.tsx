@@ -376,7 +376,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="0704430743"
+              placeholder="0776744523"
               className="w-full h-11 px-3 rounded-xl bg-white dark:bg-slate-950/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100"
             />
           </div>

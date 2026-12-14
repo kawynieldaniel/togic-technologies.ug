@@ -611,8 +611,8 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
               <div className="rounded-xl bg-[#F3E8FF] dark:bg-violet-950/50 border border-[#7C2AE8]/30 dark:border-violet-700/50 p-3 text-xs text-slate-800 dark:text-slate-200 space-y-1">
                 <div className="font-bold text-[#5B21B6] dark:text-violet-300">Payment Instructions ({payMethod})</div>
                 <p>
-                  {payMethod === PaymentMethod.MTN_MOMO && (settings.mtnMerchantInfo || 'Contact 0786868358 for MTN MoMo Pay details.')}
-                  {payMethod === PaymentMethod.AIRTEL_MONEY && (settings.airtelMerchantInfo || 'Contact 0704430743 for Airtel Money details.')}
+                  {payMethod === PaymentMethod.MTN_MOMO && (settings.mtnMerchantInfo || 'Contact 0708518927 for MTN MoMo Pay details.')}
+                  {payMethod === PaymentMethod.AIRTEL_MONEY && (settings.airtelMerchantInfo || 'Contact 0776744523 for Airtel Money details.')}
                   {payMethod === PaymentMethod.BANK_TRANSFER && (settings.bankTransferInfo || 'Request official TOGIC bank account details.')}
                   {payMethod === PaymentMethod.CASH && 'Pay directly upon delivery or at site completion and request an official receipt.'}
                 </p>
