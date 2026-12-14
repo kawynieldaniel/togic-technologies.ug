@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, Paperclip, Wrench } from 'lucide-react';
 import { uploadImageToStorage } from '../services/firebase';
 import { createServiceRequestOrder, updateCustomerProfile } from '../services/firestoreService';
 import { OrderRecord, ServiceItem, UserProfile } from '../types';
+import { formatErrorMessage } from '../utils/formatters';
 
 interface ServiceRequestPageProps {
   services: ServiceItem[];
@@ -123,13 +124,13 @@ export const ServiceRequestPage: React.FC<ServiceRequestPageProps> = ({
         preferredDate,
         additionalRequirements: additionalRequirements.trim() || undefined,
         attachmentUrls: uploadedUrls.length > 0 ? uploadedUrls : undefined,
-        estimatedBasePrice: srv.pricingMode !== 'quotation_only' ? srv.basePrice : undefined,
+        estimatedBasePrice: undefined,
       });
 
       setCreatedOrder(created);
       onCreated(created);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to submit service request.');
+      setError(formatErrorMessage(err, 'Unable to submit service request.'));
     } finally {
       setSubmitting(false);
     }

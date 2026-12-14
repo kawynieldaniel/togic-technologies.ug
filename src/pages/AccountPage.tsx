@@ -15,6 +15,7 @@ import { BrandLogo, PWAInstallButton } from '../components/CommonUI';
 import { useTheme } from '../hooks/useTheme';
 import { updateCustomerProfile } from '../services/firestoreService';
 import { AppScreen, BusinessSettings, UserProfile, UserRole } from '../types';
+import { formatErrorMessage } from '../utils/formatters';
 
 interface AccountPageProps {
   userId?: string;
@@ -101,7 +102,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       await onRefreshProfile();
       setStatusMsg('Profile saved successfully.');
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Unable to save profile.');
+      setStatusMsg(formatErrorMessage(err, 'Unable to save profile.'));
     } finally {
       setSaving(false);
     }

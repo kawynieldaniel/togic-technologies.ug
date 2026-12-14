@@ -3,7 +3,7 @@ import { ArrowLeft, CheckCircle2, Search, ShieldCheck } from 'lucide-react';
 import { StatusLabel } from '../components/CommonUI';
 import { lookupGuestOrderTracking } from '../services/firestoreService';
 import { ORDER_STATUS_FLOW, OrderStatus, OrderTrackingRecord } from '../types';
-import { formatDateTime, formatUGX } from '../utils/formatters';
+import { formatDateTime, formatErrorMessage, formatUGX } from '../utils/formatters';
 
 interface GuestTrackOrderPageProps {
   onBack: () => void;
@@ -40,7 +40,7 @@ export const GuestTrackOrderPage: React.FC<GuestTrackOrderPageProps> = ({ onBack
         setResult(record);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to look up order.');
+      setError(formatErrorMessage(err, 'Unable to look up order.'));
     } finally {
       setLoading(false);
     }

@@ -14,7 +14,7 @@ import {
   PaymentMethod,
   PaymentRecord,
 } from '../../types';
-import { downloadOrderReceiptPDF, formatDateTime, formatUGX } from '../../utils/formatters';
+import { downloadOrderReceiptPDF, formatDateTime, formatErrorMessage, formatUGX } from '../../utils/formatters';
 
 interface AdminOrderModalProps {
   order: OrderRecord;
@@ -85,14 +85,21 @@ export const AdminOrderModal: React.FC<AdminOrderModalProps> = ({
       await onUpdated(`Order ${order.orderRef} updated to ${status}.`);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update order.');
+      setError(formatErrorMessage(err, 'Unable to update order.'));
     } finally {
       setBusy(false);
     }
   };
 
+  const isClosedOrder =
+    order.status === OrderStatus.COMPLETED || order.status === OrderStatus.CANCELLED;
+
   const handleCreateQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isClosedOrder) {
+      setError(`Cannot send a quotation for a ${order.status.toLowerCase()} order.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -110,7 +117,7 @@ export const AdminOrderModal: React.FC<AdminOrderModalProps> = ({
       await onUpdated(`Quotation sent to ${order.customerName} for ${order.orderRef}.`);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send quotation.');
+      setError(formatErrorMessage(err, 'Unable to send quotation.'));
     } finally {
       setBusy(false);
     }
@@ -143,7 +150,7 @@ export const AdminOrderModal: React.FC<AdminOrderModalProps> = ({
       await onUpdated(`Payment ${action.toLowerCase()} recorded for ${order.orderRef}.`);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to process payment.');
+      setError(formatErrorMessage(err, 'Unable to process payment.'));
     } finally {
       setBusy(false);
     }
@@ -425,10 +432,16 @@ export const AdminOrderModal: React.FC<AdminOrderModalProps> = ({
               />
             </div>
 
+            {isClosedOrder && (
+              <div className="rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 p-3 text-xs text-amber-800 dark:text-amber-300">
+                This order is {order.status.toLowerCase()}. Quotations cannot be sent for closed orders.
+              </div>
+            )}
+
             <button
               type="submit"
-              disabled={busy}
-              className="w-full py-3 rounded-xl bg-[#7C2AE8] hover:bg-[#6D28D9] text-white text-sm font-semibold cursor-pointer"
+              disabled={busy || isClosedOrder}
+              className="w-full py-3 rounded-xl bg-[#7C2AE8] hover:bg-[#6D28D9] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
             >
               {busy ? 'Sending...' : 'Send Quotation to Customer'}
             </button>

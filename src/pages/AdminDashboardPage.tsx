@@ -59,6 +59,7 @@ import {
   downloadBusinessReportPDF,
   exportToCSV,
   formatDateTime,
+  formatErrorMessage,
   formatUGX,
   makeSafeId,
   toDateObj,
@@ -122,8 +123,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [prodName, setProdName] = useState('');
   const [prodSku, setProdSku] = useState('');
   const [prodCatId, setProdCatId] = useState(categories[0]?.id || 'cat_technology');
-  const [prodPrice, setProdPrice] = useState('');
-  const [prodCost, setProdCost] = useState('');
   const [prodStock, setProdStock] = useState('10');
   const [prodLowStock, setProdLowStock] = useState('3');
   const [prodDesc, setProdDesc] = useState('');
@@ -139,8 +138,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [srvName, setSrvName] = useState('');
   const [srvCatId, setSrvCatId] = useState(categories[0]?.id || 'cat_technology');
   const [srvDesc, setSrvDesc] = useState('');
-  const [srvPricingMode, setSrvPricingMode] = useState<'quotation_only' | 'starting_from' | 'fixed'>('quotation_only');
-  const [srvBasePrice, setSrvBasePrice] = useState('');
   const [srvDuration, setSrvDuration] = useState('');
   const [srvImgUrl, setSrvImgUrl] = useState('');
   const [srvAvailable, setSrvAvailable] = useState(true);
@@ -163,6 +160,29 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [phonesText, setPhonesText] = useState(settings.phones.join(', '));
   const [saving, setSaving] = useState(false);
 
+  const resetProductForm = () => {
+    setEditingProd(null);
+    setProdName('');
+    setProdSku('');
+    setProdCatId(categories[0]?.id || 'cat_technology');
+    setProdStock('10');
+    setProdLowStock('3');
+    setProdDesc('');
+    setProdImgUrl('');
+    setProdAvailable(true);
+    setProdFeatured(true);
+  };
+
+  const resetServiceForm = () => {
+    setEditingSrv(null);
+    setSrvName('');
+    setSrvCatId(categories[0]?.id || 'cat_technology');
+    setSrvDesc('');
+    setSrvDuration('');
+    setSrvImgUrl('');
+    setSrvAvailable(true);
+  };
+
   const loadAllAdminData = async () => {
     if (!isAuthorized) {
       setLoading(false);
@@ -171,16 +191,16 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     setLoading(true);
     try {
       const [
-        ordData,
-        quotData,
-        payData,
-        custData,
+        ordRes,
+        quotRes,
+        payRes,
+        custRes,
         empRes,
-        admData,
-        invData,
-        enqData,
-        logData,
-      ] = await Promise.all([
+        admRes,
+        invRes,
+        enqRes,
+        logRes,
+      ] = await Promise.allSettled([
         fetchAllOrdersAdmin(),
         fetchAllQuotationsAdmin(),
         fetchAllPaymentsAdmin(),
@@ -191,18 +211,44 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         fetchEnquiriesAdmin(),
         fetchAuditLogsAdmin(),
       ]);
-      setOrders(ordData);
-      setQuotations(quotData);
-      setPayments(payData);
-      setCustomers(custData);
-      setEmployees(empRes.employees);
-      setEmployeeInvites(empRes.invites);
-      setAdmins(admData);
-      setInventoryLogs(invData);
-      setEnquiries(enqData);
-      setAuditLogs(logData);
+
+      const errors: string[] = [];
+      if (ordRes.status === 'fulfilled') setOrders(ordRes.value);
+      else errors.push(formatErrorMessage(ordRes.reason, 'Failed to load orders.'));
+
+      if (quotRes.status === 'fulfilled') setQuotations(quotRes.value);
+      else errors.push(formatErrorMessage(quotRes.reason, 'Failed to load quotations.'));
+
+      if (payRes.status === 'fulfilled') setPayments(payRes.value);
+      else errors.push(formatErrorMessage(payRes.reason, 'Failed to load payments.'));
+
+      if (custRes.status === 'fulfilled') setCustomers(custRes.value);
+      else errors.push(formatErrorMessage(custRes.reason, 'Failed to load customers.'));
+
+      if (empRes.status === 'fulfilled') {
+        setEmployees(empRes.value.employees);
+        setEmployeeInvites(empRes.value.invites);
+      } else {
+        errors.push(formatErrorMessage(empRes.reason, 'Failed to load employees.'));
+      }
+
+      if (admRes.status === 'fulfilled') setAdmins(admRes.value);
+      else errors.push(formatErrorMessage(admRes.reason, 'Failed to load administrators.'));
+
+      if (invRes.status === 'fulfilled') setInventoryLogs(invRes.value);
+      else errors.push(formatErrorMessage(invRes.reason, 'Failed to load inventory logs.'));
+
+      if (enqRes.status === 'fulfilled') setEnquiries(enqRes.value);
+      else errors.push(formatErrorMessage(enqRes.reason, 'Failed to load enquiries.'));
+
+      if (logRes.status === 'fulfilled') setAuditLogs(logRes.value);
+      else errors.push(formatErrorMessage(logRes.reason, 'Failed to load audit logs.'));
+
+      if (errors.length > 0) {
+        setToast(errors[0]);
+      }
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Unable to load admin operations data.');
+      setToast(formatErrorMessage(err, 'Unable to load admin operations data.'));
     } finally {
       setLoading(false);
     }
@@ -301,7 +347,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       await loadAllAdminData();
       setToast('Default TOGIC TECHNOLOGIES catalog & settings initialized in Firestore.');
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Unable to initialize cloud catalog.');
+      setToast(formatErrorMessage(err, 'Unable to initialize cloud catalog.'));
     } finally {
       setSaving(false);
     }
@@ -313,11 +359,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       setter(url);
       setToast('Image uploaded to Firebase Storage.');
     } catch (err) {
-      setToast(
-        err instanceof Error
-          ? `${err.message} (You can also paste a direct HTTPS image URL.)`
-          : 'Upload failed.'
-      );
+      setToast(`${formatErrorMessage(err, 'Upload failed.')} (You can also paste a direct HTTPS image URL.)`);
     }
   };
 
@@ -349,8 +391,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           name: prodName.trim(),
           sku: cleanSku,
           description: prodDesc.trim(),
-          sellingPrice: Number(prodPrice) || 0,
-          purchaseCost: prodCost ? Number(prodCost) : undefined,
+          sellingPrice: 0,
+          purchaseCost: undefined,
           stockQty: Number(prodStock) || 0,
           lowStockThreshold: Number(prodLowStock) || 3,
           available: prodAvailable,
@@ -362,18 +404,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         userId,
         actorName
       );
-      setEditingProd(null);
-      setProdName('');
-      setProdSku('');
-      setProdPrice('');
-      setProdCost('');
-      setProdDesc('');
-      setProdImgUrl('');
+      resetProductForm();
       await onRefreshCatalog();
       await loadAllAdminData();
       setToast('Product and inventory saved.');
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Unable to save product.');
+      setToast(formatErrorMessage(err, 'Unable to save product.'));
     } finally {
       setSaving(false);
     }
@@ -415,7 +451,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       await loadAllAdminData();
       setToast('Category created.');
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Unable to save category.');
+      setToast(formatErrorMessage(err, 'Unable to save category.'));
     } finally {
       setSaving(false);
     }
@@ -446,8 +482,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           categoryName: cat.name,
           name: srvName.trim(),
           description: srvDesc.trim(),
-          pricingMode: srvPricingMode,
-          basePrice: srvBasePrice ? Number(srvBasePrice) : undefined,
+          pricingMode: 'quotation_only',
+          basePrice: undefined,
           available: srvAvailable,
           popular: true,
           imageUrl: srvImgUrl.trim() || undefined,
@@ -457,17 +493,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         userId,
         actorName
       );
-      setEditingSrv(null);
-      setSrvName('');
-      setSrvDesc('');
-      setSrvBasePrice('');
-      setSrvDuration('');
-      setSrvImgUrl('');
+      resetServiceForm();
       await onRefreshCatalog();
       await loadAllAdminData();
       setToast('Service saved.');
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Unable to save service.');
+      setToast(formatErrorMessage(err, 'Unable to save service.'));
     } finally {
       setSaving(false);
     }
@@ -497,7 +528,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       await loadAllAdminData();
       setToast('Employee invite created. They will activate automatically on Google Sign-In.');
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Unable to invite employee.');
+      setToast(formatErrorMessage(err, 'Unable to invite employee.'));
     } finally {
       setSaving(false);
     }
@@ -523,7 +554,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       await loadAllAdminData();
       setToast('Administrator invitation created.');
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Unable to invite admin.');
+      setToast(formatErrorMessage(err, 'Unable to invite admin.'));
     } finally {
       setSaving(false);
     }
@@ -565,7 +596,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       await loadAllAdminData();
       setToast('Business settings saved.');
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Unable to save settings.');
+      setToast(formatErrorMessage(err, 'Unable to save settings.'));
     } finally {
       setSaving(false);
     }
@@ -890,7 +921,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               {editingProd && (
                 <button
                   type="button"
-                  onClick={() => setEditingProd(null)}
+                  onClick={resetProductForm}
                   className="text-xs text-slate-500 dark:text-slate-400 cursor-pointer"
                 >
                   Cancel Edit
@@ -926,25 +957,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <input
-                type="number"
-                required
-                min={0}
-                value={prodPrice}
-                onChange={(e) => setProdPrice(e.target.value)}
-                placeholder="Selling Price (UGX)"
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-mono"
-              />
-              <input
-                type="number"
-                min={0}
-                value={prodCost}
-                onChange={(e) => setProdCost(e.target.value)}
-                placeholder="Purchase Cost (UGX)"
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-mono"
-              />
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <input
@@ -1028,7 +1040,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
                   <tr>
                     <th className="py-3 px-4 font-semibold">Product</th>
-                    <th className="py-3 px-4 font-semibold text-right">Price</th>
+                    <th className="py-3 px-4 font-semibold">Pricing</th>
                     <th className="py-3 px-4 font-semibold text-right">Stock</th>
                     <th className="py-3 px-4 font-semibold">Actions</th>
                   </tr>
@@ -1042,8 +1054,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           {p.sku} · {p.categoryName} · {p.available ? 'Active' : 'Hidden'}
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-slate-100 text-right tabular-nums">
-                        {formatUGX(p.sellingPrice)}
+                      <td className="py-3 px-4 text-slate-700 dark:text-slate-300">
+                        Quotation Only
                       </td>
                       <td className="py-3 px-4 font-mono font-bold text-right tabular-nums">
                         <span className={p.stockQty <= p.lowStockThreshold ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'}>
@@ -1057,8 +1069,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                             setProdName(p.name);
                             setProdSku(p.sku);
                             setProdCatId(p.categoryId);
-                            setProdPrice(String(p.sellingPrice));
-                            setProdCost(p.purchaseCost ? String(p.purchaseCost) : '');
                             setProdStock(String(p.stockQty));
                             setProdLowStock(String(p.lowStockThreshold));
                             setProdDesc(p.description);
@@ -1075,13 +1085,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                             if (userId) {
                               void deleteProduct(p.id, p.name, userId, actorName)
                                 .then(async () => {
-                                  if (editingProd?.id === p.id) setEditingProd(null);
+                                  if (editingProd?.id === p.id) resetProductForm();
                                   await onRefreshCatalog();
                                   await loadAllAdminData();
                                   setToast(`Deleted product "${p.name}".`);
                                 })
                                 .catch((err) =>
-                                  setToast(err instanceof Error ? err.message : 'Unable to delete product.')
+                                  setToast(formatErrorMessage(err, 'Unable to delete product.'))
                                 );
                             }
                           }}
@@ -1179,7 +1189,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 {editingSrv && (
                   <button
                     type="button"
-                    onClick={() => setEditingSrv(null)}
+                    onClick={resetServiceForm}
                     className="text-xs text-slate-500 dark:text-slate-400 cursor-pointer"
                   >
                     Cancel
@@ -1205,27 +1215,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   </option>
                 ))}
               </select>
-              <div className="grid grid-cols-2 gap-2.5">
-                <select
-                  value={srvPricingMode}
-                  onChange={(e) =>
-                    setSrvPricingMode(e.target.value as 'quotation_only' | 'starting_from' | 'fixed')
-                  }
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs bg-white dark:bg-slate-950/80 text-slate-900 dark:text-slate-100"
-                >
-                  <option value="quotation_only">Quotation Only</option>
-                  <option value="starting_from">Starting From (UGX)</option>
-                  <option value="fixed">Fixed Price (UGX)</option>
-                </select>
-                <input
-                  type="number"
-                  min={0}
-                  value={srvBasePrice}
-                  onChange={(e) => setSrvBasePrice(e.target.value)}
-                  placeholder="Base Price (UGX)"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-mono"
-                />
-              </div>
               <input
                 type="text"
                 value={srvDuration}
@@ -1295,10 +1284,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   <tr key={s.id}>
                     <td className="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100">{s.name}</td>
                     <td className="py-3 px-4 text-slate-600 dark:text-slate-400">{s.categoryName}</td>
-                    <td className="py-3 px-4 font-mono text-slate-800 dark:text-slate-200">
-                      {s.pricingMode === 'quotation_only'
-                        ? 'Quotation Only'
-                        : formatUGX(s.basePrice)}
+                    <td className="py-3 px-4 text-slate-700 dark:text-slate-300">
+                      Quotation Only
                     </td>
                     <td className="py-3 px-4 flex items-center gap-2">
                       <button
@@ -1307,8 +1294,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           setSrvName(s.name);
                           setSrvCatId(s.categoryId);
                           setSrvDesc(s.description);
-                          setSrvPricingMode(s.pricingMode);
-                          setSrvBasePrice(s.basePrice ? String(s.basePrice) : '');
                           setSrvDuration(s.estimatedDuration || '');
                           setSrvImgUrl(s.imageUrl || '');
                           setSrvAvailable(s.available);
@@ -1322,13 +1307,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           if (userId) {
                             void deleteService(s.id, s.name, userId, actorName)
                               .then(async () => {
-                                if (editingSrv?.id === s.id) setEditingSrv(null);
+                                if (editingSrv?.id === s.id) resetServiceForm();
                                 await onRefreshCatalog();
                                 await loadAllAdminData();
                                 setToast(`Deleted service "${s.name}".`);
                               })
                               .catch((err) =>
-                                setToast(err instanceof Error ? err.message : 'Unable to delete service.')
+                                setToast(formatErrorMessage(err, 'Unable to delete service.'))
                               );
                           }
                         }}
@@ -1431,7 +1416,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           void toggleEmployeeActiveAdmin(em, !em.active, userId, actorName)
                             .then(() => loadAllAdminData())
                             .catch((err) =>
-                              setToast(err instanceof Error ? err.message : 'Unable to update employee status.')
+                              setToast(formatErrorMessage(err, 'Unable to update employee status.'))
                             );
                         }
                       }}
@@ -1458,7 +1443,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         void deleteEmployeeInviteAdmin(inv.email)
                           .then(() => loadAllAdminData())
                           .catch((err) =>
-                            setToast(err instanceof Error ? err.message : 'Unable to revoke invite.')
+                            setToast(formatErrorMessage(err, 'Unable to revoke invite.'))
                           )
                       }
                       className="text-rose-600 dark:text-rose-400 font-semibold cursor-pointer"
@@ -1575,7 +1560,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                             void resolveEnquiryAdmin(enq.id)
                               .then(() => loadAllAdminData())
                               .catch((err) =>
-                                setToast(err instanceof Error ? err.message : 'Unable to resolve enquiry.')
+                                setToast(formatErrorMessage(err, 'Unable to resolve enquiry.'))
                               )
                           }
                           className="px-3 py-1.5 rounded-lg bg-[#080514] dark:bg-[#7C2AE8] hover:opacity-90 text-white font-semibold cursor-pointer"
@@ -1675,13 +1660,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               onClick={() =>
                 exportToCSV(
                   'TOGIC-Inventory.csv',
-                  ['SKU', 'Product', 'Category', 'Price (UGX)', 'Cost (UGX)', 'Stock', 'Low Threshold'],
+                  ['SKU', 'Product', 'Category', 'Pricing', 'Stock', 'Low Threshold'],
                   products.map((p) => [
                     p.sku,
                     p.name,
                     p.categoryName,
-                    p.sellingPrice,
-                    p.purchaseCost || 0,
+                    'Quotation Required',
                     p.stockQty,
                     p.lowStockThreshold,
                   ])

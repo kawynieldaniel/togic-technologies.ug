@@ -3,7 +3,6 @@ import { ArrowLeft, Check, Package, Search, ShoppingBag, Wrench, X } from 'lucid
 import { motion } from 'motion/react';
 import { CatalogVisual } from '../components/CommonUI';
 import { Category, ProductItem, ServiceItem } from '../types';
-import { formatUGX } from '../utils/formatters';
 import {
   matchesTileProduct,
   matchesTileService,
@@ -110,7 +109,7 @@ export const ServicesCatalogPage: React.FC<ServicesCatalogPageProps> = ({
                 Services & Product Catalogue
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                Select any service or product for full specifications, pricing, or quotation booking.
+                Select any service or product for full specifications or quotation booking.
               </p>
             </>
           )}
@@ -242,8 +241,8 @@ export const ServicesCatalogPage: React.FC<ServicesCatalogPageProps> = ({
                   </div>
                 </button>
                 <div className="px-4 pb-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                  <span className="font-mono font-bold text-sm text-[#7C2AE8] dark:text-violet-400 tabular-nums">
-                    {formatUGX(prod.sellingPrice)}
+                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                    Quotation Required
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -319,10 +318,8 @@ export const ServicesCatalogPage: React.FC<ServicesCatalogPageProps> = ({
                   </div>
                 </button>
                 <div className="px-4 pb-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
-                    {srv.pricingMode === 'quotation_only'
-                      ? 'Quotation Required'
-                      : `${srv.pricingMode === 'starting_from' ? 'From ' : ''}${formatUGX(srv.basePrice)}`}
+                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                    Quotation Required
                   </span>
                   <div className="flex items-center gap-2">
                     <button

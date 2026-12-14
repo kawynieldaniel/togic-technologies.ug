@@ -43,7 +43,7 @@ import {
   makeSafeId,
   sanitizeStr,
 } from '../utils/formatters';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { db, handleFirestoreError, isFirestoreOfflineError, OperationType } from './firebase';
 import {
   DEFAULT_BUSINESS_SETTINGS,
   DEFAULT_CATEGORIES,
@@ -64,6 +64,21 @@ function safeActorName(name: string): string {
   return clean.length >= 2 ? clean : 'Administrator';
 }
 
+function safeNotifTitle(title: string): string {
+  const clean = sanitizeStr(title, 120);
+  return clean.length >= 2 ? clean : 'Notification';
+}
+
+function safeNotifMessage(message: string): string {
+  const clean = sanitizeStr(message, 500);
+  return clean.length >= 2 ? clean : 'Order update recorded.';
+}
+
+function safeAuditSummary(summary: string): string {
+  const clean = sanitizeStr(summary, 500);
+  return clean.length >= 2 ? clean : 'Administrative action recorded.';
+}
+
 // ==========================================
 // PUBLIC CATALOG & BUSINESS SETTINGS
 // ==========================================
@@ -77,6 +92,9 @@ export async function fetchBusinessSettings(): Promise<BusinessSettings> {
     }
     return DEFAULT_BUSINESS_SETTINGS;
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      return DEFAULT_BUSINESS_SETTINGS;
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 }
@@ -144,13 +162,29 @@ export async function fetchCatalogData(): Promise<{
         : catSnap.docs.map((d) => d.data() as Category),
       services: srvSnap.empty
         ? DEFAULT_SERVICES
-        : srvSnap.docs.map((d) => d.data() as ServiceItem),
+        : srvSnap.docs.map((d) => ({
+            ...(d.data() as ServiceItem),
+            pricingMode: 'quotation_only',
+            basePrice: undefined,
+          })),
       products: prodSnap.empty
         ? DEFAULT_PRODUCTS
-        : prodSnap.docs.map((d) => d.data() as ProductItem),
+        : prodSnap.docs.map((d) => ({
+            ...(d.data() as ProductItem),
+            sellingPrice: 0,
+            purchaseCost: undefined,
+          })),
       isCloudSeeded: hasCloud,
     };
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      return {
+        categories: DEFAULT_CATEGORIES,
+        services: DEFAULT_SERVICES,
+        products: DEFAULT_PRODUCTS,
+        isCloudSeeded: false,
+      };
+    }
     handleFirestoreError(error, OperationType.LIST, 'categories/services/products');
   }
 }
@@ -258,6 +292,9 @@ export async function saveCategory(
   const path = `categories/${cat.id}`;
   try {
     const batch = writeBatch(db);
+    const catRef = doc(db, 'categories', cat.id);
+    const existingSnap = isNew ? null : await getDoc(catRef);
+    const shouldCreate = isNew || !existingSnap?.exists();
     const payload = stripUndefined({
       id: cat.id,
       name: sanitizeStr(cat.name, 80),
@@ -268,20 +305,20 @@ export async function saveCategory(
       active: Boolean(cat.active),
       updatedAt: serverTimestamp(),
     });
-    if (isNew) {
-      batch.set(doc(db, 'categories', cat.id), { ...payload, createdAt: serverTimestamp() });
+    if (shouldCreate) {
+      batch.set(catRef, { ...payload, createdAt: serverTimestamp() });
     } else {
-      batch.update(doc(db, 'categories', cat.id), payload);
+      batch.update(catRef, payload);
     }
     const logId = makeSafeId('log');
     batch.set(doc(db, 'auditLogs', logId), {
       id: logId,
       actorUid,
       actorName: safeActorName(actorName),
-      action: isNew ? 'CREATE_CATEGORY' : 'UPDATE_CATEGORY',
+      action: shouldCreate ? 'CREATE_CATEGORY' : 'UPDATE_CATEGORY',
       targetCollection: 'categories',
       targetId: cat.id,
-      summary: `${isNew ? 'Created' : 'Updated'} category "${cat.name}".`,
+      summary: safeAuditSummary(`${shouldCreate ? 'Created' : 'Updated'} category "${cat.name}".`),
       createdAt: serverTimestamp(),
     });
     await batch.commit();
@@ -299,14 +336,36 @@ export async function saveService(
   const path = `services/${srv.id}`;
   try {
     const batch = writeBatch(db);
+    const catRef = doc(db, 'categories', srv.categoryId);
+    const srvRef = doc(db, 'services', srv.id);
+    const [catSnap, existingSrvSnap] = await Promise.all([
+      getDoc(catRef),
+      isNew ? Promise.resolve(null) : getDoc(srvRef),
+    ]);
+
+    if (!catSnap.exists()) {
+      const defaultCat = DEFAULT_CATEGORIES.find((c) => c.id === srv.categoryId);
+      if (defaultCat) {
+        batch.set(
+          catRef,
+          stripUndefined({
+            ...defaultCat,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        );
+      }
+    }
+
+    const shouldCreate = isNew || !existingSrvSnap?.exists();
     const payload = stripUndefined({
       id: srv.id,
       categoryId: srv.categoryId,
       categoryName: sanitizeStr(srv.categoryName, 80),
       name: sanitizeStr(srv.name, 120),
       description: sanitizeStr(srv.description, 1500),
-      pricingMode: srv.pricingMode,
-      basePrice: typeof srv.basePrice === 'number' && srv.basePrice >= 0 ? srv.basePrice : undefined,
+      pricingMode: 'quotation_only',
+      basePrice: undefined,
       available: Boolean(srv.available),
       popular: srv.popular !== undefined ? Boolean(srv.popular) : undefined,
       imageUrl: srv.imageUrl ? sanitizeStr(srv.imageUrl, 500) : undefined,
@@ -314,20 +373,20 @@ export async function saveService(
       estimatedDuration: srv.estimatedDuration ? sanitizeStr(srv.estimatedDuration, 80) : undefined,
       updatedAt: serverTimestamp(),
     });
-    if (isNew) {
-      batch.set(doc(db, 'services', srv.id), { ...payload, createdAt: serverTimestamp() });
+    if (shouldCreate) {
+      batch.set(srvRef, { ...payload, createdAt: serverTimestamp() });
     } else {
-      batch.update(doc(db, 'services', srv.id), payload);
+      batch.update(srvRef, payload);
     }
     const logId = makeSafeId('log');
     batch.set(doc(db, 'auditLogs', logId), {
       id: logId,
       actorUid,
       actorName: safeActorName(actorName),
-      action: isNew ? 'CREATE_SERVICE' : 'UPDATE_SERVICE',
+      action: shouldCreate ? 'CREATE_SERVICE' : 'UPDATE_SERVICE',
       targetCollection: 'services',
       targetId: srv.id,
-      summary: `${isNew ? 'Created' : 'Updated'} service "${srv.name}".`,
+      summary: safeAuditSummary(`${shouldCreate ? 'Created' : 'Updated'} service "${srv.name}".`),
       createdAt: serverTimestamp(),
     });
     await batch.commit();
@@ -349,7 +408,7 @@ export async function deleteService(serviceId: string, serviceName: string, acto
       action: 'DELETE_SERVICE',
       targetCollection: 'services',
       targetId: serviceId,
-      summary: `Deleted service "${serviceName}".`,
+      summary: safeAuditSummary(`Deleted service "${serviceName}".`),
       createdAt: serverTimestamp(),
     });
     await batch.commit();
@@ -368,6 +427,30 @@ export async function saveProduct(
   const path = `products/${prod.id}`;
   try {
     const batch = writeBatch(db);
+    const catRef = doc(db, 'categories', prod.categoryId);
+    const prodRef = doc(db, 'products', prod.id);
+    const [catSnap, existingProdSnap] = await Promise.all([
+      getDoc(catRef),
+      isNew ? Promise.resolve(null) : getDoc(prodRef),
+    ]);
+
+    if (!catSnap.exists()) {
+      const defaultCat = DEFAULT_CATEGORIES.find((c) => c.id === prod.categoryId);
+      if (defaultCat) {
+        batch.set(
+          catRef,
+          stripUndefined({
+            ...defaultCat,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          })
+        );
+      }
+    }
+
+    const shouldCreate = isNew || !existingProdSnap?.exists();
+    const effectivePreviousStock = shouldCreate ? 0 : Math.max(0, Math.floor(Number(previousStockQty) || 0));
+
     const payload = stripUndefined({
       id: prod.id,
       categoryId: prod.categoryId,
@@ -375,9 +458,8 @@ export async function saveProduct(
       name: sanitizeStr(prod.name, 120),
       sku: sanitizeStr(prod.sku, 40),
       description: sanitizeStr(prod.description, 1500),
-      sellingPrice: Math.max(0, Number(prod.sellingPrice) || 0),
-      purchaseCost:
-        typeof prod.purchaseCost === 'number' && prod.purchaseCost >= 0 ? prod.purchaseCost : undefined,
+      sellingPrice: 0,
+      purchaseCost: undefined,
       stockQty: Math.max(0, Math.floor(Number(prod.stockQty) || 0)),
       lowStockThreshold: Math.max(0, Math.floor(Number(prod.lowStockThreshold) || 0)),
       available: Boolean(prod.available),
@@ -387,22 +469,22 @@ export async function saveProduct(
       updatedAt: serverTimestamp(),
     });
 
-    if (isNew) {
-      batch.set(doc(db, 'products', prod.id), { ...payload, createdAt: serverTimestamp() });
+    if (shouldCreate) {
+      batch.set(prodRef, { ...payload, createdAt: serverTimestamp() });
     } else {
-      batch.update(doc(db, 'products', prod.id), payload);
+      batch.update(prodRef, payload);
     }
 
-    if (isNew || previousStockQty !== payload.stockQty) {
+    if (shouldCreate || effectivePreviousStock !== payload.stockQty) {
       const invId = makeSafeId('inv');
       batch.set(doc(db, 'inventory', invId), {
         id: invId,
         productId: prod.id,
         productName: payload.name,
-        changeQty: isNew ? payload.stockQty : payload.stockQty - previousStockQty,
-        previousQty: isNew ? 0 : previousStockQty,
+        changeQty: shouldCreate ? payload.stockQty : payload.stockQty - effectivePreviousStock,
+        previousQty: effectivePreviousStock,
         newQty: payload.stockQty,
-        reason: isNew ? 'Initial product stock' : 'Manual inventory adjustment',
+        reason: shouldCreate ? 'Initial product stock' : 'Manual inventory adjustment',
         recordedBy: actorUid,
         createdAt: serverTimestamp(),
       });
@@ -413,10 +495,10 @@ export async function saveProduct(
       id: logId,
       actorUid,
       actorName: safeActorName(actorName),
-      action: isNew ? 'CREATE_PRODUCT' : 'UPDATE_PRODUCT',
+      action: shouldCreate ? 'CREATE_PRODUCT' : 'UPDATE_PRODUCT',
       targetCollection: 'products',
       targetId: prod.id,
-      summary: `${isNew ? 'Added' : 'Updated'} product "${prod.name}" (Stock: ${payload.stockQty}).`,
+      summary: safeAuditSummary(`${shouldCreate ? 'Added' : 'Updated'} product "${prod.name}" (Stock: ${payload.stockQty}).`),
       createdAt: serverTimestamp(),
     });
 
@@ -439,7 +521,7 @@ export async function deleteProduct(productId: string, productName: string, acto
       action: 'DELETE_PRODUCT',
       targetCollection: 'products',
       targetId: productId,
-      summary: `Deleted product "${productName}".`,
+      summary: safeAuditSummary(`Deleted product "${productName}".`),
       createdAt: serverTimestamp(),
     });
     await batch.commit();
@@ -472,13 +554,13 @@ export async function createProductOrder(params: {
   const orderId = makeSafeId('ord');
   const orderRef = generateOrderRef();
   const trackingKey = buildTrackingKey(orderRef, params.customerPhone);
-  const items = params.cartItems.map((c) => ({
+  const items = params.cartItems.slice(0, 30).map((c) => ({
     productId: c.productId,
     name: sanitizeStr(c.name, 120),
     sku: sanitizeStr(c.sku, 40),
-    unitPrice: c.unitPrice,
+    unitPrice: 0,
     quantity: c.quantity,
-    lineTotal: c.unitPrice * c.quantity,
+    lineTotal: 0,
   }));
   const totalAmount = items.reduce((acc, i) => acc + i.lineTotal, 0);
   const summary = items.map((i) => `${i.quantity}x ${i.name}`).join(', ');
@@ -530,8 +612,8 @@ export async function createProductOrder(params: {
       id: custNotifId,
       recipientId: params.customerId,
       recipientRole: 'customer',
-      title: 'Order Submitted',
-      message: `Your product order ${orderRef} has been submitted and is awaiting review.`,
+      title: safeNotifTitle('Order Submitted'),
+      message: safeNotifMessage(`Your product order ${orderRef} has been submitted and is awaiting review.`),
       relatedOrderId: orderId,
       relatedOrderRef: orderRef,
       read: false,
@@ -541,8 +623,8 @@ export async function createProductOrder(params: {
       id: adminNotifId,
       recipientId: 'admin_broadcast',
       recipientRole: 'admin',
-      title: 'New Product Order',
-      message: `${params.customerName} placed product order ${orderRef} (${summary.slice(0, 120)}).`,
+      title: safeNotifTitle('New Product Order'),
+      message: safeNotifMessage(`${params.customerName} placed product order ${orderRef} (${summary.slice(0, 120)}).`),
       relatedOrderId: orderId,
       relatedOrderRef: orderRef,
       read: false,
@@ -628,8 +710,8 @@ export async function createServiceRequestOrder(params: {
       id: custNotifId,
       recipientId: params.customerId,
       recipientRole: 'customer',
-      title: 'Service Request Received',
-      message: `Your request ${orderRef} for ${params.serviceName} has been received. A quotation or schedule update will follow.`,
+      title: safeNotifTitle('Service Request Received'),
+      message: safeNotifMessage(`Your request ${orderRef} for ${params.serviceName} has been received. A quotation or schedule update will follow.`),
       relatedOrderId: orderId,
       relatedOrderRef: orderRef,
       read: false,
@@ -639,8 +721,8 @@ export async function createServiceRequestOrder(params: {
       id: adminNotifId,
       recipientId: 'admin_broadcast',
       recipientRole: 'admin',
-      title: 'New Service Request',
-      message: `${params.customerName} requested ${params.serviceName} (${orderRef}) at ${params.location}.`,
+      title: safeNotifTitle('New Service Request'),
+      message: safeNotifMessage(`${params.customerName} requested ${params.serviceName} (${orderRef}) at ${params.location}.`),
       relatedOrderId: orderId,
       relatedOrderRef: orderRef,
       read: false,
@@ -674,6 +756,9 @@ export async function fetchCustomerOrders(customerId: string): Promise<OrderReco
     );
     return snap.docs.map((d) => d.data() as OrderRecord);
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, 'orders');
   }
 }
@@ -780,8 +865,8 @@ export async function adminUpdateOrderStatus(params: {
               id: lowStockNtfId,
               recipientId: 'admin_broadcast',
               recipientRole: 'admin',
-              title: 'Low Stock Alert',
-              message: `${prod.name} (${prod.sku}) reached ${nextQty} units remaining (threshold: ${prod.lowStockThreshold}).`,
+              title: safeNotifTitle('Low Stock Alert'),
+              message: safeNotifMessage(`${prod.name} (${prod.sku}) reached ${nextQty} units remaining (threshold: ${prod.lowStockThreshold}).`),
               read: false,
               createdAt: serverTimestamp(),
             });
@@ -839,8 +924,8 @@ export async function adminUpdateOrderStatus(params: {
         id: empNotifId,
         recipientId: assignedEmployee.uid,
         recipientRole: 'employee',
-        title: 'New Job Assigned',
-        message: `Assigned ${order.orderRef} (${order.serviceName || 'Order'}) for ${scheduledDate} at ${order.location}.`,
+        title: safeNotifTitle('New Job Assigned'),
+        message: safeNotifMessage(`Assigned ${order.orderRef} (${order.serviceName || 'Order'}) for ${scheduledDate} at ${order.location}.`),
         relatedOrderId: order.id,
         relatedOrderRef: order.orderRef,
         read: false,
@@ -853,8 +938,8 @@ export async function adminUpdateOrderStatus(params: {
       id: custNotifId,
       recipientId: order.customerId,
       recipientRole: 'customer',
-      title: `Order ${newStatus}`,
-      message: `Your order ${order.orderRef} is now "${newStatus}".${scheduledDate ? ` Scheduled for ${scheduledDate}.` : ''}${adminNote ? ` Note: ${adminNote}` : ''}`,
+      title: safeNotifTitle(`Order ${newStatus}`),
+      message: safeNotifMessage(`Your order ${order.orderRef} is now "${newStatus}".${scheduledDate ? ` Scheduled for ${scheduledDate}.` : ''}${adminNote ? ` Note: ${adminNote}` : ''}`),
       relatedOrderId: order.id,
       relatedOrderRef: order.orderRef,
       read: false,
@@ -869,7 +954,7 @@ export async function adminUpdateOrderStatus(params: {
       action: 'UPDATE_ORDER_STATUS',
       targetCollection: 'orders',
       targetId: order.id,
-      summary: `Updated ${order.orderRef} status from ${order.status} to ${newStatus}.`,
+      summary: safeAuditSummary(`Updated ${order.orderRef} status from ${order.status} to ${newStatus}.`),
       createdAt: serverTimestamp(),
     });
 
@@ -963,8 +1048,8 @@ export async function createQuotation(params: {
       id: custNotifId,
       recipientId: params.order.customerId,
       recipientRole: 'customer',
-      title: 'Quotation Ready',
-      message: `A quotation of UGX ${Math.round(totalAmount).toLocaleString('en-UG')} is ready for ${params.order.orderRef}. Review and approve to proceed.`,
+      title: safeNotifTitle('Quotation Ready'),
+      message: safeNotifMessage(`A quotation of UGX ${Math.round(totalAmount).toLocaleString('en-UG')} is ready for ${params.order.orderRef}. Review and approve to proceed.`),
       relatedOrderId: params.order.id,
       relatedOrderRef: params.order.orderRef,
       read: false,
@@ -978,7 +1063,7 @@ export async function createQuotation(params: {
       action: 'CREATE_QUOTATION',
       targetCollection: 'quotations',
       targetId: qId,
-      summary: `Sent quotation for ${params.order.orderRef} totaling UGX ${Math.round(totalAmount).toLocaleString('en-UG')}.`,
+      summary: safeAuditSummary(`Sent quotation for ${params.order.orderRef} totaling UGX ${Math.round(totalAmount).toLocaleString('en-UG')}.`),
       createdAt: serverTimestamp(),
     });
     await batch.commit();
@@ -1018,10 +1103,12 @@ export async function respondToQuotation(
       id: custNotifId,
       recipientId: order.customerId,
       recipientRole: 'customer',
-      title: accept ? 'Quotation Accepted' : 'Quotation Declined',
-      message: accept
-        ? `Order ${order.orderRef} is now Confirmed. You can proceed with payment or wait for scheduling.`
-        : `Quotation for ${order.orderRef} was declined.`,
+      title: safeNotifTitle(accept ? 'Quotation Accepted' : 'Quotation Declined'),
+      message: safeNotifMessage(
+        accept
+          ? `Order ${order.orderRef} is now Confirmed. You can proceed with payment or wait for scheduling.`
+          : `Quotation for ${order.orderRef} was declined.`
+      ),
       relatedOrderId: order.id,
       relatedOrderRef: order.orderRef,
       read: false,
@@ -1033,8 +1120,8 @@ export async function respondToQuotation(
       id: adminNotifId,
       recipientId: 'admin_broadcast',
       recipientRole: 'admin',
-      title: accept ? 'Quotation Accepted' : 'Quotation Declined',
-      message: `${order.customerName} ${accept ? 'accepted' : 'declined'} quotation for ${order.orderRef}.`,
+      title: safeNotifTitle(accept ? 'Quotation Accepted' : 'Quotation Declined'),
+      message: safeNotifMessage(`${order.customerName} ${accept ? 'accepted' : 'declined'} quotation for ${order.orderRef}.`),
       relatedOrderId: order.id,
       relatedOrderRef: order.orderRef,
       read: false,
@@ -1054,6 +1141,9 @@ export async function fetchCustomerQuotations(customerId: string): Promise<Quota
     );
     return snap.docs.map((d) => d.data() as QuotationRecord);
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, 'quotations');
   }
 }
@@ -1113,8 +1203,8 @@ export async function submitCustomerPaymentReference(params: {
       id: adminNotifId,
       recipientId: 'admin_broadcast',
       recipientRole: 'admin',
-      title: 'Payment Reference Submitted',
-      message: `${params.order.customerName} submitted ${params.method} ref "${params.transactionReference}" (${cleanAmount.toLocaleString('en-UG')} UGX) for ${params.order.orderRef}.`,
+      title: safeNotifTitle('Payment Reference Submitted'),
+      message: safeNotifMessage(`${params.order.customerName} submitted ${params.method} ref "${params.transactionReference}" (${cleanAmount.toLocaleString('en-UG')} UGX) for ${params.order.orderRef}.`),
       relatedOrderId: params.order.id,
       relatedOrderRef: params.order.orderRef,
       read: false,
@@ -1207,8 +1297,8 @@ export async function adminRecordOrVerifyPayment(params: {
       id: custNotifId,
       recipientId: params.order.customerId,
       recipientRole: 'customer',
-      title: `Payment ${paymentDocStatus}`,
-      message: `Payment of UGX ${cleanAmount.toLocaleString('en-UG')} (${params.method}) for ${params.order.orderRef} was marked ${paymentDocStatus}. Remaining balance: UGX ${newBalance.toLocaleString('en-UG')}.`,
+      title: safeNotifTitle(`Payment ${paymentDocStatus}`),
+      message: safeNotifMessage(`Payment of UGX ${cleanAmount.toLocaleString('en-UG')} (${params.method}) for ${params.order.orderRef} was marked ${paymentDocStatus}. Remaining balance: UGX ${newBalance.toLocaleString('en-UG')}.`),
       relatedOrderId: params.order.id,
       relatedOrderRef: params.order.orderRef,
       read: false,
@@ -1223,7 +1313,7 @@ export async function adminRecordOrVerifyPayment(params: {
       action: `PAYMENT_${params.action.toUpperCase()}`,
       targetCollection: 'payments',
       targetId: payId,
-      summary: `${params.action} payment of UGX ${cleanAmount.toLocaleString('en-UG')} for ${params.order.orderRef}.`,
+      summary: safeAuditSummary(`${params.action} payment of UGX ${cleanAmount.toLocaleString('en-UG')} for ${params.order.orderRef}.`),
       createdAt: serverTimestamp(),
     });
 
@@ -1240,6 +1330,9 @@ export async function fetchCustomerPayments(customerId: string): Promise<Payment
     );
     return snap.docs.map((d) => d.data() as PaymentRecord);
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, 'payments');
   }
 }
@@ -1272,10 +1365,12 @@ export async function markNotificationRead(notificationId: string): Promise<void
 export async function updateCustomerProfile(
   uid: string,
   profile: Omit<UserProfile, 'uid' | 'role' | 'createdAt' | 'updatedAt'>,
-  isNew: boolean
+  _isNew: boolean
 ): Promise<void> {
   const path = `users/${uid}`;
   try {
+    const userRef = doc(db, 'users', uid);
+    const existingSnap = await getDoc(userRef);
     const payload = stripUndefined({
       uid,
       fullName: sanitizeStr(profile.fullName, 120),
@@ -1286,10 +1381,10 @@ export async function updateCustomerProfile(
       role: 'customer' as const,
       updatedAt: serverTimestamp(),
     });
-    if (isNew) {
-      await setDoc(doc(db, 'users', uid), { ...payload, createdAt: serverTimestamp() });
+    if (!existingSnap.exists()) {
+      await setDoc(userRef, { ...payload, createdAt: serverTimestamp() });
     } else {
-      await updateDoc(doc(db, 'users', uid), payload);
+      await updateDoc(userRef, payload);
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -1354,7 +1449,7 @@ export async function inviteEmployeeAdmin(params: {
       action: 'INVITE_EMPLOYEE',
       targetCollection: 'employeeInvites',
       targetId: makeSafeId('emp_inv'),
-      summary: `Invited employee ${params.fullName} (${cleanEmail}) as ${params.role}.`,
+      summary: safeAuditSummary(`Invited employee ${params.fullName} (${cleanEmail}) as ${params.role}.`),
       createdAt: serverTimestamp(),
     });
     await batch.commit();
@@ -1383,7 +1478,7 @@ export async function toggleEmployeeActiveAdmin(
       action: active ? 'ACTIVATE_EMPLOYEE' : 'DEACTIVATE_EMPLOYEE',
       targetCollection: 'employees',
       targetId: emp.uid,
-      summary: `${active ? 'Activated' : 'Deactivated'} employee ${emp.fullName}.`,
+      summary: safeAuditSummary(`${active ? 'Activated' : 'Deactivated'} employee ${emp.fullName}.`),
       createdAt: serverTimestamp(),
     });
     await batch.commit();
@@ -1424,7 +1519,7 @@ export async function inviteAdminUser(params: {
       action: 'INVITE_ADMIN',
       targetCollection: 'adminInvites',
       targetId: makeSafeId('adm_inv'),
-      summary: `Invited administrator ${params.fullName} (${cleanEmail}).`,
+      summary: safeAuditSummary(`Invited administrator ${params.fullName} (${cleanEmail}).`),
       createdAt: serverTimestamp(),
     });
     await batch.commit();
@@ -1495,8 +1590,8 @@ export async function employeeUpdateJobProgress(params: {
       id: custNotifId,
       recipientId: order.customerId,
       recipientRole: 'customer',
-      title: `Job Update: ${nextStatus}`,
-      message: `${employeeName} updated ${order.orderRef} to "${nextStatus}". ${workNote}`,
+      title: safeNotifTitle(`Job Update: ${nextStatus}`),
+      message: safeNotifMessage(`${employeeName} updated ${order.orderRef} to "${nextStatus}". ${workNote}`),
       relatedOrderId: order.id,
       relatedOrderRef: order.orderRef,
       read: false,
@@ -1538,8 +1633,8 @@ export async function submitEnquiry(params: {
       id: adminNotifId,
       recipientId: 'admin_broadcast',
       recipientRole: 'admin',
-      title: 'New Customer Enquiry',
-      message: `${params.name} (${params.phone}) sent enquiry: ${params.subject}`,
+      title: safeNotifTitle('New Customer Enquiry'),
+      message: safeNotifMessage(`${params.name} (${params.phone}) sent enquiry: ${params.subject}`),
       read: false,
       createdAt: serverTimestamp(),
     });

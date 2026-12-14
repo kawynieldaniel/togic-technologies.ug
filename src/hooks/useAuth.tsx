@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -14,7 +14,7 @@ import {
   UserProfile,
   UserRole,
 } from '../types';
-import { auth, db, googleProvider } from '../services/firebase';
+import { auth, db, googleProvider, isFirestoreOfflineError } from '../services/firebase';
 
 interface AuthContextValue {
   firebaseUser: User | null;
@@ -41,9 +41,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [employeeRecord, setEmployeeRecord] = useState<EmployeeRecord | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
+  const needsContextRetryRef = useRef(false);
 
   const resolveUserContext = async (user: User | null) => {
     if (!user) {
+      needsContextRetryRef.current = false;
       setRole('customer');
       setUserProfile(null);
       setAdminRecord(null);
@@ -52,6 +54,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const email = (user.email || '').toLowerCase();
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      needsContextRetryRef.current = true;
+      if (email === BOOTSTRAP_ADMIN_EMAIL && user.emailVerified) {
+        setRole('super_admin');
+      }
+      return;
+    }
 
     try {
       // 1. Check Admin status or claim admin invite / bootstrap admin
@@ -161,8 +171,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         setUserProfile(null);
       }
+      needsContextRetryRef.current = false;
     } catch (err) {
-      console.error('Error resolving auth context:', err);
+      if (isFirestoreOfflineError(err)) {
+        needsContextRetryRef.current = true;
+        if (email === BOOTSTRAP_ADMIN_EMAIL && user.emailVerified) {
+          setRole('super_admin');
+        }
+        console.warn('Firestore offline while resolving auth context; will sync automatically when reconnected.');
+      } else {
+        console.error('Error resolving auth context:', err);
+      }
     }
   };
 
@@ -172,7 +191,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await resolveUserContext(user);
       setAuthReady(true);
     });
-    return unsub;
+
+    const handleOnline = () => {
+      if (needsContextRetryRef.current && auth.currentUser) {
+        void resolveUserContext(auth.currentUser);
+      }
+    };
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      unsub();
+      window.removeEventListener('online', handleOnline);
+    };
   }, []);
 
   const signInWithGoogle = async () => {

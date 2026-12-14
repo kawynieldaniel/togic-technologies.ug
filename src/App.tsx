@@ -123,7 +123,7 @@ const TogicPlatform: React.FC = () => {
       setProducts(catData.products);
       setIsCloudSeeded(catData.isCloudSeeded);
     } catch (err) {
-      console.error('Failed to load catalog:', err);
+      console.warn('Unable to refresh catalog from cloud right now:', err);
     }
   }, []);
 
@@ -147,7 +147,7 @@ const TogicPlatform: React.FC = () => {
       setQuotations(quots);
       setPayments(pays);
     } catch (err) {
-      console.error('Failed loading customer records:', err);
+      console.warn('Unable to refresh customer records right now:', err);
     }
   }, [firebaseUser]);
 
@@ -160,6 +160,17 @@ const TogicPlatform: React.FC = () => {
       void loadCustomerRecords();
     }
   }, [authReady, loadCustomerRecords]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      void loadCatalogAndSettings();
+      if (authReady) {
+        void loadCustomerRecords();
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [authReady, loadCatalogAndSettings, loadCustomerRecords]);
 
   // Real-time Notifications Listener (gated on authReady + firebaseUser)
   useEffect(() => {
@@ -213,7 +224,7 @@ const TogicPlatform: React.FC = () => {
           productId: product.id,
           name: product.name,
           sku: product.sku,
-          unitPrice: product.sellingPrice,
+          unitPrice: 0,
           quantity: Math.min(qty, product.stockQty),
           maxStock: product.stockQty,
           categoryName: product.categoryName,

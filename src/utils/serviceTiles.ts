@@ -21,8 +21,8 @@ export const SERVICE_TILES: ServiceTile[] = [
     keywords: ['phone', 'smartphone'],
     tint: 'bg-violet-50/95 border-violet-200/80 dark:bg-violet-950/60 dark:border-violet-800/60',
     iconColor: 'text-[#7C2AE8] dark:text-violet-300',
-    imageUrl: SERVICE_IMAGE_PATHS.techRepair,
-    imageCropClass: 'object-[18%_58%] scale-[1.45] origin-[18%_58%]',
+    imageUrl: SERVICE_IMAGE_PATHS.smartphone,
+    imageCropClass: 'object-center',
   },
   {
     id: 'computers',
@@ -31,8 +31,8 @@ export const SERVICE_TILES: ServiceTile[] = [
     keywords: ['computer', 'laptop'],
     tint: 'bg-sky-50/95 border-sky-200/80 dark:bg-sky-950/60 dark:border-sky-800/60',
     iconColor: 'text-[#0284C7] dark:text-sky-300',
-    imageUrl: SERVICE_IMAGE_PATHS.techRepair,
-    imageCropClass: 'object-[46%_46%] scale-[1.15] origin-[46%_46%]',
+    imageUrl: SERVICE_IMAGE_PATHS.businessLaptop,
+    imageCropClass: 'object-center',
   },
   {
     id: 'software',
@@ -41,8 +41,8 @@ export const SERVICE_TILES: ServiceTile[] = [
     keywords: ['software'],
     tint: 'bg-indigo-50/95 border-indigo-200/80 dark:bg-indigo-950/60 dark:border-indigo-800/60',
     iconColor: 'text-indigo-700 dark:text-indigo-300',
-    imageUrl: SERVICE_IMAGE_PATHS.techRepair,
-    imageCropClass: 'object-[52%_38%] scale-[1.55] origin-[52%_38%]',
+    imageUrl: SERVICE_IMAGE_PATHS.softwareWorks,
+    imageCropClass: 'object-[50%_45%]',
   },
   {
     id: 'repairs',
@@ -61,8 +61,8 @@ export const SERVICE_TILES: ServiceTile[] = [
     keywords: ['electrical'],
     tint: 'bg-amber-50/95 border-amber-200/80 dark:bg-amber-950/60 dark:border-amber-800/60',
     iconColor: 'text-amber-600 dark:text-amber-300',
-    imageUrl: SERVICE_IMAGE_PATHS.solarElectrical,
-    imageCropClass: 'object-[84%_45%] scale-[1.45] origin-[84%_45%]',
+    imageUrl: SERVICE_IMAGE_PATHS.electricalWorks,
+    imageCropClass: 'object-center',
   },
   {
     id: 'solar',
@@ -92,8 +92,8 @@ export const SERVICE_TILES: ServiceTile[] = [
     keywords: ['electric fencing', 'energizer'],
     tint: 'bg-violet-50/95 border-violet-200/80 dark:bg-violet-950/60 dark:border-violet-800/60',
     iconColor: 'text-[#7C2AE8] dark:text-violet-300',
-    imageUrl: SERVICE_IMAGE_PATHS.perimeterSecurity,
-    imageCropClass: 'object-[45%_20%] scale-[1.45] origin-[45%_20%]',
+    imageUrl: SERVICE_IMAGE_PATHS.electricFencing,
+    imageCropClass: 'object-center',
   },
   {
     id: 'automatic_gates',
@@ -102,8 +102,8 @@ export const SERVICE_TILES: ServiceTile[] = [
     keywords: ['automatic gate', 'gate'],
     tint: 'bg-sky-50/95 border-sky-200/80 dark:bg-sky-950/60 dark:border-sky-800/60',
     iconColor: 'text-[#0284C7] dark:text-sky-300',
-    imageUrl: SERVICE_IMAGE_PATHS.perimeterSecurity,
-    imageCropClass: 'object-[55%_68%] scale-[1.2] origin-[55%_68%]',
+    imageUrl: SERVICE_IMAGE_PATHS.automaticGate,
+    imageCropClass: 'object-center',
   },
   {
     id: 'razor_wire',
@@ -112,8 +112,8 @@ export const SERVICE_TILES: ServiceTile[] = [
     keywords: ['razor-wire', 'razor wire', 'razor'],
     tint: 'bg-slate-100/95 border-slate-200 dark:bg-slate-800/80 dark:border-slate-700',
     iconColor: 'text-slate-800 dark:text-slate-200',
-    imageUrl: SERVICE_IMAGE_PATHS.perimeterSecurity,
-    imageCropClass: 'object-[58%_38%] scale-[1.45] origin-[58%_38%]',
+    imageUrl: SERVICE_IMAGE_PATHS.razorWire,
+    imageCropClass: 'object-[50%_45%]',
   },
   {
     id: 'burglar_alarms',
@@ -122,8 +122,8 @@ export const SERVICE_TILES: ServiceTile[] = [
     keywords: ['burglar'],
     tint: 'bg-rose-50/95 border-rose-200/80 dark:bg-rose-950/60 dark:border-rose-800/60',
     iconColor: 'text-rose-600 dark:text-rose-300',
-    imageUrl: SERVICE_IMAGE_PATHS.perimeterSecurity,
-    imageCropClass: 'object-[35%_45%] scale-[1.8] origin-[35%_45%]',
+    imageUrl: SERVICE_IMAGE_PATHS.burglarAlarm,
+    imageCropClass: 'object-center',
   },
   {
     id: 'fire_safety',
@@ -142,8 +142,8 @@ export const SERVICE_TILES: ServiceTile[] = [
     keywords: ['car battery', 'car batteries', 'automotive battery'],
     tint: 'bg-emerald-50/95 border-emerald-200/80 dark:bg-emerald-950/60 dark:border-emerald-800/60',
     iconColor: 'text-emerald-700 dark:text-emerald-300',
-    imageUrl: SERVICE_IMAGE_PATHS.automotiveShade,
-    imageCropClass: 'object-[72%_82%] scale-[1.6] origin-[72%_82%]',
+    imageUrl: SERVICE_IMAGE_PATHS.carBattery,
+    imageCropClass: 'object-center',
   },
   {
     id: 'car_shades',
@@ -163,7 +163,7 @@ export const SERVICE_TILES: ServiceTile[] = [
     tint: 'bg-sky-50/95 border-sky-200/80 dark:bg-sky-950/60 dark:border-sky-800/60',
     iconColor: 'text-[#00A8E8] dark:text-cyan-300',
     imageUrl: SERVICE_IMAGE_PATHS.airConditioning,
-    imageCropClass: 'object-[52%_26%] scale-[1.45] origin-[52%_26%]',
+    imageCropClass: 'object-[52%_22%] scale-[2.5] origin-[52%_22%]',
   },
 ];
 

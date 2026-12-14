@@ -148,8 +148,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     Uganda · Tech, Solar & Security
                   </span>
                 </div>
-                <h1 className="font-display text-base sm:text-xl font-extrabold tracking-tight text-white leading-snug mt-0.5">
-                  Welcome to {settings.companyName}.
+                <h1 className="font-display text-[17px] min-[420px]:text-lg sm:text-2xl lg:text-[26px] font-bold tracking-[-0.02em] leading-[1.15] mt-1 text-balance">
+                  <span className="font-semibold text-cyan-100/90">Welcome to </span>
+                  <span className="font-extrabold bg-gradient-to-r from-white via-cyan-100 to-violet-200 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(0,168,232,0.28)]">
+                    {settings.companyName}.
+                  </span>
                 </h1>
                 <p className="text-[11px] sm:text-xs font-bold tracking-wider uppercase bg-gradient-to-r from-cyan-300 via-sky-200 to-violet-300 bg-clip-text text-transparent mt-0.5">
                   {settings.motto}
@@ -244,7 +247,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                             <div className="min-w-0">
                               <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{p.name}</div>
                               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {p.categoryName} · {formatUGX(p.sellingPrice)}
+                                {p.categoryName} · Product
                               </div>
                             </div>
                           </div>

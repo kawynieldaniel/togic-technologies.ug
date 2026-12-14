@@ -3,7 +3,7 @@ import { ArrowLeft, CheckCircle2, Minus, Plus, ShoppingCart, Trash2 } from 'luci
 import { motion } from 'motion/react';
 import { createProductOrder, updateCustomerProfile } from '../services/firestoreService';
 import { CartItem, OrderRecord, UserProfile } from '../types';
-import { formatUGX } from '../utils/formatters';
+import { formatErrorMessage, formatUGX } from '../utils/formatters';
 
 interface CartCheckoutPageProps {
   cart: CartItem[];
@@ -48,8 +48,6 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
       setLocation((prev) => prev || userProfile.defaultLocation || '');
     }
   }, [userProfile]);
-
-  const totalAmount = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,7 +104,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
       setSubmittedOrder(created);
       onOrderCreated(created);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to submit order.');
+      setError(formatErrorMessage(err, 'Unable to submit order.'));
     } finally {
       setSubmitting(false);
     }
@@ -126,9 +124,9 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
         </p>
         <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4 text-left text-xs space-y-1.5">
           <div className="flex justify-between">
-            <span className="text-slate-500 dark:text-slate-400">Order Total</span>
+            <span className="text-slate-500 dark:text-slate-400">Pricing</span>
             <span className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-              {formatUGX(submittedOrder.totalAmount)}
+              {submittedOrder.totalAmount > 0 ? formatUGX(submittedOrder.totalAmount) : 'Quotation Pending'}
             </span>
           </div>
           <div className="flex justify-between">
@@ -194,7 +192,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
                   </div>
                   <h3 className="font-display font-bold text-sm text-slate-900 dark:text-slate-100">{item.name}</h3>
                   <div className="font-mono text-xs font-semibold text-[#7C2AE8] dark:text-violet-400 tabular-nums">
-                    {formatUGX(item.unitPrice)} each · Max available: {item.maxStock}
+                    Max available: {item.maxStock}
                   </div>
                 </div>
 
@@ -225,8 +223,8 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
                       <Plus className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="font-mono font-bold text-sm text-slate-900 dark:text-slate-100 tabular-nums min-w-[100px] text-right">
-                    {formatUGX(item.unitPrice * item.quantity)}
+                  <div className="font-mono font-semibold text-xs text-slate-600 dark:text-slate-300 tabular-nums min-w-[72px] text-right">
+                    Qty: {item.quantity}
                   </div>
                   <button
                     onClick={() => onRemoveItem(item.productId)}
@@ -323,11 +321,11 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({
 
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 text-sm">
               <div className="flex justify-between font-bold text-slate-900 dark:text-slate-100">
-                <span>Order Total</span>
-                <span className="font-mono text-[#7C2AE8] dark:text-violet-400 tabular-nums">{formatUGX(totalAmount)}</span>
+                <span>Pricing</span>
+                <span className="text-xs font-semibold text-[#7C2AE8] dark:text-violet-400">Quotation Pending</span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Payment can be completed via Cash, MTN Mobile Money, Airtel Money, or Bank Transfer after submission.
+                Our team will review your request and prepare an official quotation before payment.
               </p>
             </div>
 

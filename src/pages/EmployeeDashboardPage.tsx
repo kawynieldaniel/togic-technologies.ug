@@ -7,7 +7,7 @@ import {
   fetchEmployeeOrders,
 } from '../services/firestoreService';
 import { AppointmentRecord, OrderRecord, OrderStatus, UserRole } from '../types';
-import { formatUGX } from '../utils/formatters';
+import { formatErrorMessage, formatUGX } from '../utils/formatters';
 
 interface EmployeeDashboardPageProps {
   userId?: string;
@@ -45,7 +45,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
       setOrders(ords);
       setAppointments(appts);
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Unable to load assigned jobs.');
+      setFeedback(formatErrorMessage(err, 'Unable to load assigned jobs.'));
     } finally {
       setLoading(false);
     }
@@ -85,7 +85,7 @@ export const EmployeeDashboardPage: React.FC<EmployeeDashboardPageProps> = ({
       setWorkNote('');
       await loadJobs();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Failed to update job.');
+      setFeedback(formatErrorMessage(err, 'Failed to update job.'));
     } finally {
       setSaving(false);
     }

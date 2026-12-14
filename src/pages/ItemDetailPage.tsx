@@ -12,7 +12,7 @@ import {
 import { motion } from 'motion/react';
 import { CatalogVisual } from '../components/CommonUI';
 import { BusinessSettings, ProductItem, ServiceItem } from '../types';
-import { formatUGX, toWhatsAppLink } from '../utils/formatters';
+import { toWhatsAppLink } from '../utils/formatters';
 
 interface ItemDetailPageProps {
   mode: 'service' | 'product';
@@ -76,10 +76,8 @@ export const ItemDetailPage: React.FC<ItemDetailPageProps> = ({
               <div className="pt-2 flex flex-wrap items-center gap-4 text-sm">
                 <div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">Pricing</div>
-                  <div className="font-mono font-bold text-[#7C2AE8] dark:text-violet-400 tabular-nums">
-                    {service.pricingMode === 'quotation_only'
-                      ? 'Custom Quotation'
-                      : `${service.pricingMode === 'starting_from' ? 'Starting from ' : ''}${formatUGX(service.basePrice)}`}
+                  <div className="font-semibold text-[#7C2AE8] dark:text-violet-400">
+                    Custom Quotation
                   </div>
                 </div>
                 {service.estimatedDuration && (
@@ -173,8 +171,8 @@ export const ItemDetailPage: React.FC<ItemDetailPageProps> = ({
                 {inStock ? `${product.stockQty} units in stock` : 'Out of Stock'}
               </div>
               <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100">{product.name}</h1>
-              <div className="font-mono text-2xl font-bold text-[#7C2AE8] dark:text-violet-400 tabular-nums">
-                {formatUGX(product.sellingPrice)}
+              <div className="text-sm font-semibold text-[#7C2AE8] dark:text-violet-400">
+                Quotation Required
               </div>
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{product.description}</p>
 

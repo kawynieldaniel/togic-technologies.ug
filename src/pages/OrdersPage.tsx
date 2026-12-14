@@ -25,7 +25,7 @@ import {
   PaymentRecord,
   QuotationRecord,
 } from '../types';
-import { downloadOrderReceiptPDF, formatDateTime, formatUGX } from '../utils/formatters';
+import { downloadOrderReceiptPDF, formatDateTime, formatErrorMessage, formatUGX } from '../utils/formatters';
 
 interface OrdersPageProps {
   userId?: string;
@@ -96,7 +96,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
       setFeedback('Payment reference submitted for verification. Status will update once verified by TOGIC TECHNOLOGIES.');
       await onRefresh();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Unable to submit payment.');
+      setFeedback(formatErrorMessage(err, 'Unable to submit payment.'));
     } finally {
       setBusyId(null);
     }
@@ -104,7 +104,17 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
 
   const handleQuotationAction = async (q: QuotationRecord, accept: boolean) => {
     const order = orders.find((o) => o.id === q.orderId);
-    if (!order) return;
+    if (!order) {
+      setFeedback('Unable to locate the order linked to this quotation.');
+      return;
+    }
+    if (
+      order.status !== OrderStatus.QUOTATION_SENT &&
+      order.status !== OrderStatus.AWAITING_CUSTOMER_APPROVAL
+    ) {
+      setFeedback(`Order ${order.orderRef} is currently "${order.status}" and no longer awaits quotation approval.`);
+      return;
+    }
     setBusyId(q.id);
     try {
       await respondToQuotation(q, order, accept);
@@ -115,7 +125,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
       );
       await onRefresh();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Unable to update quotation.');
+      setFeedback(formatErrorMessage(err, 'Unable to update quotation.'));
     } finally {
       setBusyId(null);
     }
@@ -128,7 +138,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
       setFeedback(`Order ${ord.orderRef} cancelled.`);
       await onRefresh();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Unable to cancel order.');
+      setFeedback(formatErrorMessage(err, 'Unable to cancel order.'));
     } finally {
       setBusyId(null);
     }
@@ -328,11 +338,11 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
                         <div>
                           <div className="font-semibold text-slate-900 dark:text-slate-100">{item.name}</div>
                           <div className="text-slate-500 dark:text-slate-400">
-                            {item.quantity} × {formatUGX(item.unitPrice)}
+                            {item.unitPrice > 0 ? `${item.quantity} × ${formatUGX(item.unitPrice)}` : `Quantity: ${item.quantity}`}
                           </div>
                         </div>
                         <div className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                          {formatUGX(item.lineTotal)}
+                          {item.lineTotal > 0 ? formatUGX(item.lineTotal) : 'Quote Pending'}
                         </div>
                       </div>
                     ))}
@@ -480,26 +490,42 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
                   </div>
                 )}
 
-                {q.status === 'Sent' && (
-                  <div className="grid grid-cols-2 gap-2.5 pt-1">
-                    <button
-                      disabled={busyId === q.id}
-                      onClick={() => void handleQuotationAction(q, true)}
-                      className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Accept Quotation</span>
-                    </button>
-                    <button
-                      disabled={busyId === q.id}
-                      onClick={() => void handleQuotationAction(q, false)}
-                      className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-rose-200 dark:border-rose-800/60 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer"
-                    >
-                      <XCircle className="w-4 h-4" />
-                      <span>Decline</span>
-                    </button>
-                  </div>
-                )}
+                {q.status === 'Sent' && (() => {
+                  const linkedOrder = orders.find((o) => o.id === q.orderId);
+                  const canRespond =
+                    linkedOrder &&
+                    (linkedOrder.status === OrderStatus.QUOTATION_SENT ||
+                      linkedOrder.status === OrderStatus.AWAITING_CUSTOMER_APPROVAL);
+
+                  if (!canRespond) {
+                    return (
+                      <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+                        Order status is currently <span className="font-semibold">{linkedOrder?.status || 'Updated'}</span>.
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="grid grid-cols-2 gap-2.5 pt-1">
+                      <button
+                        disabled={busyId === q.id}
+                        onClick={() => void handleQuotationAction(q, true)}
+                        className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Accept Quotation</span>
+                      </button>
+                      <button
+                        disabled={busyId === q.id}
+                        onClick={() => void handleQuotationAction(q, false)}
+                        className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-rose-200 dark:border-rose-800/60 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer"
+                      >
+                        <XCircle className="w-4 h-4" />
+                        <span>Decline</span>
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
             ))}
           </div>

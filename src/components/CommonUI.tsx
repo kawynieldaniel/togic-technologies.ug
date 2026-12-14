@@ -168,13 +168,15 @@ export const CatalogVisual: React.FC<{
   if (resolved.url && !failed) {
     return (
       <div className={`relative w-full overflow-hidden bg-slate-100 dark:bg-slate-900 ${className}`}>
-        <img
-          src={resolved.url}
-          alt={title}
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className={`w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 ${resolved.cropClass}`}
-        />
+        <div className="w-full h-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105">
+          <img
+            src={resolved.url}
+            alt={title}
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+            className={`w-full h-full object-cover ${resolved.cropClass}`}
+          />
+        </div>
       </div>
     );
   }

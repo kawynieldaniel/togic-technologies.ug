@@ -69,6 +69,40 @@ export function sanitizeStr(val: string, maxLen: number): string {
   return val.trim().slice(0, maxLen);
 }
 
+export function formatErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error) {
+    const raw = err.message?.trim();
+    if (!raw) return fallback;
+    if (raw.startsWith('{') && raw.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(raw) as { error?: string; operationType?: string; path?: string };
+        if (parsed && typeof parsed.error === 'string' && parsed.error.trim()) {
+          const msg = parsed.error.trim();
+          const lower = msg.toLowerCase();
+          if (lower.includes('insufficient permissions') || lower.includes('permission-denied')) {
+            const target = parsed.path ? ` on ${parsed.path}` : '';
+            return `Permission denied${target}. Please verify you are signed in with an authorized account.`;
+          }
+          if (lower.includes('client is offline') || lower.includes('unavailable')) {
+            return 'Unable to reach the server right now. Please check your internet connection and try again.';
+          }
+          return msg;
+        }
+      } catch {
+        // Not valid JSON; fall through to raw message
+      }
+    }
+    if (raw.toLowerCase().includes('client is offline')) {
+      return 'Unable to reach the server right now. Please check your internet connection and try again.';
+    }
+    return raw;
+  }
+  if (typeof err === 'string' && err.trim()) {
+    return err.trim();
+  }
+  return fallback;
+}
+
 export function exportToCSV(filename: string, headers: string[], rows: (string | number)[][]): void {
   const escape = (cell: string | number) => {
     const str = String(cell ?? '');
@@ -156,7 +190,7 @@ export function downloadOrderReceiptPDF(order: OrderRecord, settings: BusinessSe
     order.items.forEach((item) => {
       doc.text(item.name, left, y, { maxWidth: 290 });
       doc.text(String(item.quantity), 360, y);
-      doc.text(formatUGX(item.lineTotal), 450, y);
+      doc.text(item.lineTotal > 0 ? formatUGX(item.lineTotal) : 'Quote Pending', 450, y);
       y += 20;
     });
   } else {

@@ -10,7 +10,7 @@ import {
 import { BrandLogo } from '../components/CommonUI';
 import { submitEnquiry } from '../services/firestoreService';
 import { BusinessSettings, UserProfile } from '../types';
-import { toWhatsAppLink, toWhatsAppNumber } from '../utils/formatters';
+import { formatErrorMessage, toWhatsAppLink, toWhatsAppNumber } from '../utils/formatters';
 
 interface ContactSupportPageProps {
   settings: BusinessSettings;
@@ -67,7 +67,7 @@ export const ContactSupportPage: React.FC<ContactSupportPageProps> = ({
       setSubject('');
       setMessage('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send enquiry.');
+      setError(formatErrorMessage(err, 'Unable to send enquiry.'));
     } finally {
       setSending(false);
     }
