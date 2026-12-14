@@ -15,7 +15,7 @@ export default defineConfig(() => {
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'assets/aistudio/togic-logo.png_6f229ba2.png'],
         manifest: {
           id: '/',
-          name: 'TOGIC TECHNOLOGIES',
+          name: 'TOGIC TECH',
           short_name: 'TOGIC TECH',
           description: "We Don't Finish Until We Finish — Services, Products, Quotations & Order Tracking.",
           theme_color: '#080514',
@@ -116,3 +116,4 @@ export default defineConfig(() => {
     },
   };
 });
+
